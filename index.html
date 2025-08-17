@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Buscador de Ingredientes – Confianza Solar</title>
+  <meta name="description" content="Herramienta de búsqueda de ingredientes de protectores solares y cosméticos con explicaciones claras sobre función, seguridad y recomendación para la piel." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root{
+      --pink-50:#fff1f6; --pink-100:#ffd7e8; --pink-200:#ffb3d1; --pink-300:#ff8fbb; --pink-400:#ff6aa4; --pink-500:#ff478f;
+      --pink-600:#e53b82; --pink-700:#c12f6f; --pink-800:#9b265b; --pink-900:#7a1f49;
+      --bg:#fff7fb; --ink:#2a1b24; --muted:#6b5a65; --ok:#14a44d; --warn:#e4a11b; --bad:#dc3545;
+      --card:#ffffff; --shadow:0 10px 30px rgba(226, 59, 129, .15);
+      --radius:20px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:'Poppins',system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,'Helvetica Neue',Arial,'Noto Sans',sans-serif;
+      color:var(--ink);
+      background: radial-gradient(1200px 500px at 10% -10%, var(--pink-100), transparent),
+                  radial-gradient(900px 400px at 110% 10%, var(--pink-50), transparent),
+                  linear-gradient(180deg, var(--bg), #ffffff);
+    }
+    .wrap{max-width:1100px;margin:0 auto;padding:32px 16px 60px}
+    header{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:24px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{
+      width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:#fff;
+      background:linear-gradient(135deg,var(--pink-600),var(--pink-400));
+      box-shadow:var(--shadow);
+      font-weight:700;letter-spacing:.5px
+    }
+    h1{font-size:clamp(20px,3vw,28px);margin:0;font-weight:700}
+    .subtitle{color:var(--muted);font-weight:400;margin-top:4px;font-size:14px}
+    .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .search{padding:18px}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .input{flex:1; min-width:260px; display:flex; align-items:center; gap:10px; background:#fff; border:2px solid var(--pink-200); border-radius:16px; padding:10px 14px}
+    .input input{border:none; outline:none; width:100%; font-size:16px}
+    .btn{background:linear-gradient(135deg,var(--pink-500),var(--pink-400)); color:#fff; border:0; padding:12px 18px; border-radius:14px; font-weight:700; cursor:pointer; transition:.2s transform ease, .2s filter ease}
+    .btn:hover{transform:translateY(-1px); filter:brightness(1.05)}
+    .btn:active{transform:translateY(0)}
+
+    .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .chip{background:var(--pink-100); color:var(--pink-800); padding:8px 12px; border-radius:999px; font-size:12px; cursor:pointer; border:1px solid var(--pink-200)}
+    .chip:hover{background:var(--pink-200)}
+
+    .results{margin-top:18px}
+    .assistant{display:flex; gap:12px; padding:18px}
+    .avatar{width:44px;height:44px;border-radius:50%; background:linear-gradient(135deg,var(--pink-600),var(--pink-400)); display:grid; place-items:center; color:#fff; font-weight:700}
+    .bubble{flex:1; background:linear-gradient(180deg,#fff, #fff0f6); border:1px solid var(--pink-200); border-radius:18px; padding:16px}
+
+    .title{font-size:18px; font-weight:700; margin:0 0 10px}
+    .badges{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px}
+    .badge{font-size:12px; padding:6px 10px; border-radius:999px; border:1px solid var(--pink-200); background:#fff}
+    .badge.ok{border-color:#bfe3cf; color:var(--ok); background:#f0fff6}
+    .badge.warn{border-color:#ffe3b3; color:var(--warn); background:#fffaf0}
+    .badge.bad{border-color:#f7c0c6; color:var(--bad); background:#fff5f6}
+
+    .grid{display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+    .info{padding:12px 14px; border:1px dashed var(--pink-200); border-radius:14px; background:#fff}
+    .label{font-size:12px; color:var(--muted); letter-spacing:.3px; text-transform:uppercase}
+    .text{font-size:14px; margin-top:4px}
+
+    .footer{margin-top:22px; padding:14px; color:var(--muted); font-size:12px}
+    .small{font-size:12px; color:var(--muted)}
+
+    .loader{width:24px;height:24px;border:3px solid var(--pink-200); border-top-color:var(--pink-600); border-radius:50%; animation:spin 1s linear infinite; display:none}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    .hl{background:linear-gradient(90deg, #fff4fa, #ffffff); padding:2px 6px; border-radius:8px}
+
+    /* Responsive tweaks */
+    @media (max-width:480px){
+      .assistant{padding:14px}
+      .input{padding:8px 12px}
+      .btn{width:100%}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">CS</div>
+        <div>
+          <h1>Buscador de Ingredientes <span class="hl">Confianza Solar</span></h1>
+          <div class="subtitle">Escribe un <b>ingrediente</b> (ej. "Óxido de zinc", "Avobenzona") y recibe una explicación clara de su función y seguridad.</div>
+        </div>
+      </div>
+    </header>
+
+    <section class="card search" aria-label="Buscador de ingredientes">
+      <div class="row">
+        <div class="input" role="search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 21l-4.3-4.3m1.3-5.2A7.8 7.8 0 1 1 9.2 3a7.8 7.8 0 0 1 8.8 8.5z" stroke="#c12f6f" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="q" type="text" placeholder="Ingresa 1 ingrediente o varios separados por coma…" autocomplete="off" />
+        </div>
+        <button id="go" class="btn">Buscar</button>
+        <div class="loader" id="loading" aria-hidden="true"></div>
+      </div>
+      <div class="chips" id="suggestions" aria-label="Búsquedas sugeridas"></div>
+    </section>
+
+    <section class="results" id="results" aria-live="polite"></section>
+
+    <div class="footer small">⚠️ Esta herramienta ofrece orientación informativa basada en literatura pública y reglas simples. No sustituye consejo médico. Si tienes piel sensible o condiciones específicas, consulta a tu dermatólogo.</div>
+  </div>
+
+  <script>
+    // --- Base de conocimientos (editable) ---
+    const KB = [
+      {
+        names:["oxido de zinc","óxido de zinc","zinc oxide","ci 77947"],
+        funcion:"Filtro mineral/ físico que refleja y dispersa la radiación UVB y parte de la UVA.",
+        seguridad:"Alta", nivel:5,
+        recomendado:"Apto para todo tipo de piel, excelente para piel sensible y bebés.",
+        evitar:"Evitar solo si hay alergia específica al zinc (raro).",
+        por_que:"Es inerte, fotoestable y actúa en superficie. Menor riesgo de irritación que filtros químicos.",
+      },
+      {
+        names:["dioxido de titanio","dióxido de titanio","titanium dioxide","ci 77891"],
+        funcion:"Filtro mineral UVB y UVA corto.",
+        seguridad:"Alta", nivel:4,
+        recomendado:"Bien tolerado por piel sensible. Puede dejar efecto blanco.",
+        evitar:"Evitar inhalación en polvo suelto (no aplica a cremas).",
+        por_que:"Partículas recubiertas y en crema no penetran significativamente la piel.",
+      },
+      {
+        names:["avobenzona","butyl methoxydibenzoylmethane"],
+        funcion:"Filtro químico UVA de amplio espectro.",
+        seguridad:"Media-Alta", nivel:3,
+        recomendado:"Adecuado para la mayoría; combinar con estabilizadores.",
+        evitar:"Piel muy sensible puede irritarse. No es muy fotoestable sin estabilización.",
+        por_que:"Necesita estabilización (p. ej., con octocrileno) para mantener eficacia bajo sol.",
+      },
+      {
+        names:["octocrileno","octocrylene"],
+        funcion:"Filtro UVB y estabilizador de avobenzona.",
+        seguridad:"Media", nivel:3,
+        recomendado:"Útil para fórmulas resistentes al agua.",
+        evitar:"Personas con alergia a octocrileno o bebés pequeños.",
+        por_que:"Informes de sensibilización en pieles reactivas; beneficio en estabilidad UV.",
+      },
+      {
+        names:["oxibenzona","oxybenzone","bp-3"],
+        funcion:"Filtro UVB/UVA.",
+        seguridad:"Baja-Media", nivel:2,
+        recomendado:"Funciona, pero existen alternativas más tolerables.",
+        evitar:"Piel sensible, embarazadas si desean evitar controversias; restricciones en algunas playas.",
+        por_que:"Mayor potencial de irritación y preocupación ambiental. Muchas marcas lo evitan hoy.",
+      },
+      {
+        names:["octinoxato","octyl methoxycinnamate","octinoxate"],
+        funcion:"Filtro UVB.",
+        seguridad:"Media", nivel:2,
+        recomendado:"Protege UVB; algunas regiones lo restringen en océanos.",
+        evitar:"Piel muy sensible o si sigues normativas de arrecifes.",
+        por_que:"Preocupaciones ambientales han llevado a restricciones en lugares turísticos.",
+      },
+      {
+        names:["homosalato","homosalate"],
+        funcion:"Filtro UVB.",
+        seguridad:"Media", nivel:2,
+        recomendado:"Usado por su sensación ligera en piel.",
+        evitar:"Si buscas minimizar filtros químicos; observar concentraciones regulatorias.",
+        por_que:"Límites de concentración varían por región; seguridad evaluada por autoridades.",
+      },
+      {
+        names:["octisalato","ethylhexyl salicylate"],
+        funcion:"Filtro UVB, ayuda a sensorial.",
+        seguridad:"Media-Alta", nivel:3,
+        recomendado:"Generalmente bien tolerado.",
+        evitar:"Si tienes alergia a salicilatos.",
+        por_que:"Bajo perfil de irritación salvo alergias específicas.",
+      },
+      {
+        names:["niacinamida","niacinamide","vitamina b3"],
+        funcion:"Calma, refuerza barrera, ayuda a manchas.",
+        seguridad:"Alta", nivel:5,
+        recomendado:"Grasas/mixtas, manchadas o con enrojecimiento.",
+        evitar:"Raro: enrojecimiento temporal en piel muy sensible.",
+        por_que:"Reduce inflamación y mejora función barrera cutánea.",
+      },
+      {
+        names:["acido hialuronico","ácido hialurónico","hyaluronic acid","hyaluronate"],
+        funcion:"Humectante: atrae y retiene agua en la piel.",
+        seguridad:"Alta", nivel:5,
+        recomendado:"Todo tipo de piel, ideal en climas secos con oclusivos.",
+        evitar:"Si causa pegajosidad, combinar con crema para sellar.",
+        por_que:"Molécula bien tolerada que mejora hidratación superficial.",
+      },
+      {
+        names:["glicerina","glycerin"],
+        funcion:"Humectante clásico.",
+        seguridad:"Alta", nivel:5,
+        recomendado:"Universal, apoya barrera cutánea.",
+        evitar:"Raras irritaciones.",
+        por_que:"Amplia evidencia de seguridad y eficacia hidratante.",
+      },
+      {
+        names:["aloe","aloe vera","aloe barbadensis"],
+        funcion:"Calmante y ligeramente antiinflamatorio.",
+        seguridad:"Alta", nivel:4,
+        recomendado:"Después del sol y para calmar.",
+        evitar:"Si eres alérgico a plantas liliáceas.",
+        por_que:"Compuestos como acemanano pueden calmar irritación.",
+      },
+      {
+        names:["fragancia","perfume","parfum","fragrance"],
+        funcion:"Aromatizante.",
+        seguridad:"Variable", nivel:2,
+        recomendado:"Aporta experiencia sensorial.",
+        evitar:"Piel sensible, rosácea, dermatitis.",
+        por_que:"Es una de las principales causas de irritación/alergias de contacto.",
+      },
+      {
+        names:["alcohol denat","alcohol denat.","alcohol desnaturalizado"],
+        funcion:"Solvente, sensación ligera y secado rápido.",
+        seguridad:"Media", nivel:2,
+        recomendado:"Útil en piel grasa por acabado mate.",
+        evitar:"Piel seca/sensible si está alto en la fórmula.",
+        por_que:"Altas concentraciones pueden resecar y alterar barrera si no se compensa con humectantes.",
+      },
+      {
+        names:["petrolato","petrolatum","vaselina"],
+        funcion:"Oclusivo: sella hidratación y protege.",
+        seguridad:"Alta", nivel:4,
+        recomendado:"Piel seca/irritada; post-procedimientos.",
+        evitar:"Piel muy grasa/acnéica si te genera comedones (depende del contexto).",
+        por_que:"Grado cosmético altamente refinado es no-irritante y útil para reparar barrera.",
+      }
+    ];
+
+    // Sugerencias por defecto
+    const SUGGESTED = [
+      "Óxido de zinc","Dióxido de titanio","Avobenzona","Octocrileno","Oxybenzone","Octinoxato","Niacinamida","Ácido hialurónico","Glicerina","Aloe vera","Fragancia","Alcohol denat"
+    ];
+
+    // --- Utilidades ---
+    const norm = s => (s || "").toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').trim();
+    function findIngredient(q){
+      const n = norm(q);
+      // 1) Búsqueda exacta por alias
+      for(const item of KB){
+        if(item.names.map(norm).includes(n)) return {...item, match:q};
+      }
+      // 2) Búsqueda por inclusión parcial
+      for(const item of KB){
+        if(item.names.some(name => norm(name).includes(n) || n.includes(norm(name)))) return {...item, match:q};
+      }
+      // 3) Reglas simples (pseudo-IA) para términos no registrados
+      return ruleBasedAI(q);
+    }
+
+    function ruleBasedAI(q){
+      const n = norm(q);
+      const res = { names:[q], funcion:"", seguridad:"", nivel:3, recomendado:"", evitar:"", por_que:"" };
+      if(/paraben/.test(n)){
+        res.funcion = "Conservante que evita el crecimiento microbiano.";
+        res.seguridad = "Media"; res.nivel = 3;
+        res.recomendado = "Generalmente seguro en bajas concentraciones.";
+        res.evitar = "Si tienes alergia confirmada o prefieres evitar parabenos.";
+        res.por_que = "Usados por décadas; algunas personas prefieren alternativas por percepción pública.";
+        return res;
+      }
+      if(/benzona|benzophenone|oxybenzone|bp-?3/.test(n)){
+        res.funcion = "Filtro UVB/UVA.";
+        res.seguridad = "Baja-Media"; res.nivel = 2;
+        res.recomendado = "Eficaz, pero hay opciones más nuevas con mejor tolerancia.";
+        res.evitar = "Piel sensible o si sigues normativas ambientales estrictas.";
+        res.por_que = "Reportes de irritación y restricciones ambientales en ciertos lugares.";
+        return res;
+      }
+      if(/silicone|dimethicone|methicone/.test(n)){
+        res.funcion = "Emoliente/suavizante, mejora textura y deslizamiento.";
+        res.seguridad = "Alta"; res.nivel = 4;
+        res.recomendado = "Apto para la mayoría; ayuda a reducir fricción.";
+        res.evitar = "Si no te gusta la sensación de silicona.";
+        res.por_que = "Moléculas grandes e inertes con bajo potencial irritante.";
+        return res;
+      }
+      if(/retinol|retinal|tretinoin/.test(n)){
+        res.funcion = "Derivado de vitamina A para renovación celular.";
+        res.seguridad = "Media"; res.nivel = 2;
+        res.recomendado = "Útil para fotoenvejecimiento (noche).";
+        res.evitar = "Uso diurno sin fotoprotección; embarazo; piel muy sensible.";
+        res.por_que = "Puede irritar y aumenta fotosensibilidad; requiere SPF adecuado.";
+        return res;
+      }
+      if(/salicylic/.test(n)){
+        res.funcion = "Beta-hidroxiácido exfoliante; útil para poros.";
+        res.seguridad = "Media-Alta"; res.nivel = 3;
+        res.recomendado = "Piel grasa/acnéica.";
+        res.evitar = "Alergia a salicilatos; sobreexfoliación.";
+        res.por_que = "Penetra en poros y puede resecar si se abusa.";
+        return res;
+      }
+      // Si no se reconoce
+      res.funcion = "Ingrediente no encontrado en la base local.";
+      res.seguridad = "Desconocida"; res.nivel = 3;
+      res.recomendado = "Verifica la etiqueta y busca fuentes confiables.";
+      res.evitar = "Si presentas irritación o dudas, consulta a tu dermatólogo.";
+      res.por_que = "No hay datos en esta herramienta; el nombre puede variar o ser una marca.";
+      return res;
+    }
+
+    function levelBadge(level){
+      // Nivel 1-5 → etiqueta
+      if(level >=4) return {cls:'ok', text:'Seguridad alta'};
+      if(level ===3) return {cls:'warn', text:'Seguridad media'};
+      return {cls:'bad', text:'Precaución'};
+    }
+
+    function renderCard(item, query){
+      const badge = levelBadge(item.nivel||3);
+      return `
+      <article class="card assistant" tabindex="0" role="article" aria-label="Respuesta de IA para ${escapeHtml(query)}">
+        <div class="avatar" aria-hidden="true">IA</div>
+        <div class="bubble">
+          <h2 class="title">${escapeHtml(capitalize(query))}</h2>
+          <div class="badges">
+            <span class="badge ${badge.cls}">${badge.text}</span>
+            <span class="badge">${escapeHtml(item.seguridad || '—')}</span>
+          </div>
+          <div class="grid">
+            <div class="info"><div class="label">Función</div><div class="text">${escapeHtml(item.funcion)}</div></div>
+            <div class="info"><div class="label">¿Para quién?</div><div class="text">${escapeHtml(item.recomendado)}</div></div>
+            <div class="info"><div class="label">Evitar si…</div><div class="text">${escapeHtml(item.evitar)}</div></div>
+            <div class="info"><div class="label">¿Por qué?</div><div class="text">${escapeHtml(item.por_que)}</div></div>
+          </div>
+        </div>
+      </article>`;
+    }
+
+    // --- Interacción ---
+    const qEl = document.getElementById('q');
+    const go = document.getElementById('go');
+    const loading = document.getElementById('loading');
+    const results = document.getElementById('results');
+    const sugg = document.getElementById('suggestions');
+
+    function setLoading(v){ loading.style.display = v ? 'inline-block' : 'none'; }
+
+    function search(){
+      const raw = qEl.value.trim();
+      if(!raw){ qEl.focus(); return; }
+      setLoading(true);
+      setTimeout(()=>{
+        results.innerHTML = '';
+        // Permite múltiples ingredientes separados por coma
+        const items = raw.split(',').map(s=>s.trim()).filter(Boolean);
+        const seen = new Set();
+        for(const term of items){
+          if(seen.has(norm(term))) continue; // evitar duplicados
+          seen.add(norm(term));
+          const found = findIngredient(term);
+          results.insertAdjacentHTML('beforeend', renderCard(found, term));
+        }
+        setLoading(false);
+        window.scrollTo({top:results.offsetTop - 10, behavior:'smooth'});
+      }, 400); // pequeña espera para mostrar loader
+    }
+
+    go.addEventListener('click', search);
+    qEl.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); search(); }});
+
+    // Cargar chips sugeridos
+    function mountChips(){
+      SUGGESTED.forEach(name=>{
+        const c = document.createElement('button');
+        c.className = 'chip'; c.type = 'button'; c.textContent = name;
+        c.addEventListener('click', ()=>{ qEl.value = name; search(); });
+        sugg.appendChild(c);
+      });
+    }
+
+    // Helpers
+    function capitalize(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+    function escapeHtml(s){ return (s+"").replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[m])); }
+
+    // Inicializar
+    mountChips();
+  </script>
+</body>
+</html>
